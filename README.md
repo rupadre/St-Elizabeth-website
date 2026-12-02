@@ -21,6 +21,7 @@ A Django site published as plain web pages (with django-distill) and hosted free
 | Photos | `static/img/` |
 | Colors and layout | `static/css/site.css` |
 | Page layouts | `templates/` |
+| Search engines: site address, page descriptions, sitemap | `site_url` in `content/site.json`; `DESCRIPTIONS` in `parish/routes.py` |
 
 Each Markdown page starts with a short header:
 

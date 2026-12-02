@@ -256,4 +256,126 @@ def _build_routes():
     return routes
 
 
-ROUTES = _build_routes()
+DEFAULT_SHARE_IMAGE = "church-exterior-sunny"
+DEFAULT_DESCRIPTION = "An Orthodox Christian church in Walbridge, Ohio, near Toledo. Services in English. Everyone is welcome."
+
+# What Google shows under each page's name in search results (about 150
+# characters). Pages made from a Markdown file use its "summary" instead.
+DESCRIPTIONS = {
+    "": "An Orthodox Christian church in Walbridge, Ohio, near Toledo. Sunday Divine Liturgy at {sunday}, services in English, and everyone is welcome. Come and see.",
+    "worship/": "Service times at St. Elizabeth Orthodox Church in Walbridge, Ohio, near Toledo: Sunday Divine Liturgy at {sunday}, plus Vespers and weekday services. All in English.",
+    "worship/service-texts/": "The words of the services at St. Elizabeth the New Martyr Orthodox Church, to read before you come or to follow along.",
+    "ministries/": "Ways to pray, learn, serve and spend time together at St. Elizabeth the New Martyr Orthodox Church in Walbridge, Ohio.",
+    "about/": "A young Orthodox Christian mission in Walbridge, Ohio, near Toledo: our bishop, our pastor Fr. Arkady, our patron saint and our story since 1936.",
+    "about/history/": "From St. George Parish, founded in East Toledo in 1936, to St. Elizabeth the New Martyr in Walbridge.",
+    "calendar/": "Monthly calendars for St. Elizabeth the New Martyr Orthodox Church in Walbridge, Ohio: every service, feast and parish event.",
+    "events/": "Feasts, services and parish events at St. Elizabeth the New Martyr Orthodox Church in Walbridge, Ohio.",
+    "parish-life/": "Stories and photos from feasts and gatherings at St. Elizabeth the New Martyr Orthodox Church in Walbridge, Ohio.",
+    "contact/": "Directions, phone and email for St. Elizabeth the New Martyr Orthodox Church, 28010 East Broadway St, Walbridge, Ohio, near Toledo. Call or text Fr. Arkady.",
+}
+
+
+def _json_ld(data):
+    """JSON for a <script type="application/ld+json"> tag, safe inside HTML."""
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
+def church_data(site):
+    """Who and where we are, in the schema.org form search engines read."""
+    base = site["site_url"]
+    return {
+        "@context": "https://schema.org",
+        "@type": "Church",
+        "@id": f"{base}/#church",
+        "name": site["name"],
+        "alternateName": ["St. Elizabeth Orthodox Church", "St. Elizabeth the New Martyr"],
+        "description": DEFAULT_DESCRIPTION,
+        "url": f"{base}/",
+        "logo": f"{base}{STATIC}img/logo-st-elizabeth.png",
+        "image": [f"{base}{STATIC}img/{name}.jpg" for name in ("church-exterior-sunny", "church-nave", "iconostasis")],
+        "telephone": site["phone_link"].replace("tel:", ""),
+        "email": site["email"],
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": site["address_line"],
+            "addressLocality": site["city"],
+            "addressRegion": site["region"],
+            "postalCode": site["postal_code"],
+            "addressCountry": "US",
+        },
+        "hasMap": site["maps_link"],
+        "areaServed": ["Walbridge", "Toledo", "Perrysburg", "Northwood", "Rossford", "Oregon", "Wood County", "Lucas County"],
+        "sameAs": [site["youtube"]],
+        "parentOrganization": {"@type": "Organization", "name": site["diocese"], "url": site["diocese_link"]},
+    }
+
+
+def event_data(site, upcoming):
+    """Upcoming events, so Google can list them in search."""
+    base = site["site_url"]
+    result = []
+    for e in upcoming:
+        item = {
+            "@context": "https://schema.org",
+            "@type": "Event",
+            "name": e["title"],
+            "startDate": e["date"],
+            "endDate": e["end_date"],
+            "eventStatus": "https://schema.org/EventScheduled",
+            "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+            "location": {
+                "@type": "Church",
+                "@id": f"{base}/#church",
+                "name": site["name"],
+                "address": church_data(site)["address"],
+            },
+            "organizer": {"@type": "Organization", "name": site["name"], "url": f"{base}/"},
+            "isAccessibleForFree": True,
+            "url": f"{base}/events/",
+            "image": f"{base}{STATIC}img/{e.get('image') if e.get('image') and not e.get('image_small') else DEFAULT_SHARE_IMAGE}.jpg",
+        }
+        description = " ".join(x for x in (e.get("time", ""), e.get("text", "")) if x)
+        if description:
+            item["description"] = description
+        result.append(item)
+    return result
+
+
+def _with_seo(url, build):
+    """Adds the page's address, share picture and search-engine data."""
+    def wrapped():
+        ctx = build()
+        site = ctx["site"]
+        base = site["site_url"]
+        ctx["canonical_url"] = f"{base}/{url}"
+        item = ctx.get("story") or ctx.get("page") or {}
+        description = DESCRIPTIONS.get(url) or item.get("summary") or DEFAULT_DESCRIPTION
+        ctx["description"] = description.format(sunday=ctx["schedule"]["sunday_first"])
+        image = item.get("image")
+        if url == "":
+            image = "pascha-procession"
+        ctx["share_image"] = f"{base}{STATIC}img/{image or DEFAULT_SHARE_IMAGE}.jpg"
+        ctx["share_image_alt"] = (item.get("image_alt") if image else "") or "St. Elizabeth the New Martyr Orthodox Church, a red-brick church with a white tower, in Walbridge, Ohio"
+        if url == "":
+            ctx["share_image_alt"] = "Parishioners holding candles outside the church doors at night, singing at the Paschal procession"
+        ctx["og_type"] = "article" if ctx.get("story") else "website"
+        blocks = [church_data(site)]
+        if url == "events/":
+            blocks += event_data(site, ctx["upcoming"])
+        ctx["structured_data"] = [_json_ld(b) for b in blocks]
+        return ctx
+    return wrapped
+
+
+def sitemap_context():
+    site = content.data("site")
+    return {"site": site, "page_urls": [f"{site['site_url']}/{url}" for url, _, _ in ROUTES]}
+
+
+ROUTES = [(url, template, _with_seo(url, build)) for url, template, build in _build_routes()]
+
+# Files at the top of the site for search engines: (file name, template, context).
+SEO_FILES = [
+    ("sitemap.xml", "sitemap.xml", sitemap_context),
+    ("robots.txt", "robots.txt", sitemap_context),
+]

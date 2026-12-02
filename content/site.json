@@ -1,6 +1,7 @@
 {
   "name": "St. Elizabeth the New Martyr Orthodox Church",
   "short_name": "St. Elizabeth the New Martyr",
+  "title_suffix": "St. Elizabeth Orthodox Church, Walbridge, OH",
   "kind": "Orthodox Christian Church",
   "address_line": "28010 East Broadway St",
   "city_line": "Walbridge, OH 43465",
@@ -20,5 +21,9 @@
   "email": "office@stelizabethmartyr.org",
   "venmo_link": "https://venmo.com/u/newmartyrmission",
   "venmo_name": "@newmartyrmission",
-  "contact_form_key": "2d09f707-3e68-494f-ac5d-cc99e01c9bfb"
+  "contact_form_key": "2d09f707-3e68-494f-ac5d-cc99e01c9bfb",
+  "site_url": "https://st-elizabeth-website.onrender.com",
+  "city": "Walbridge",
+  "region": "OH",
+  "postal_code": "43465"
 }

@@ -4,8 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ site.name }}{% endblock %}</title>
-<meta name="description" content="{% block description %}An Orthodox Christian church in Walbridge, Ohio, near Toledo. Services in English. Everyone is welcome.{% endblock %}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:site_name" content="{{ site.name }}">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<meta property="og:image" content="{{ share_image }}">
+<meta property="og:image:alt" content="{{ share_image_alt }}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+{% for block in structured_data %}<script type="application/ld+json">{{ block|safe }}</script>
+{% endfor %}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ static }}css/site.css">
